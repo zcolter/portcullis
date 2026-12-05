@@ -4,7 +4,7 @@
 
 Lints docker-compose files for the stuff that tends to creep into a homelab: docker.sock mounts, privileged containers, passwords in `environment:`, ports open on every interface, `:latest` everywhere.
 
-I wanted something I could run in CI on my own homelab repo, and a place to set up a release pipeline the way I'd want one at work.
+Mostly an excuse to build a release pipeline the way I'd want one at work, around a tool that's actually useful for self-hosters.
 
 ```
 $ portcullis scan examples/homelab
@@ -59,6 +59,7 @@ Needs `security-events: write` if you want results in code scanning.
 - PRs: golangci-lint (incl. gosec), tests on linux/mac/windows, govulncheck, CodeQL, Trivy on the image and Dockerfile, and a self-scan that fails if any rule stops firing on `examples/homelab`.
 - Tags: goreleaser builds the binaries with SBOMs, the image goes to GHCR (distroless, nonroot, multi-arch), and both are signed with cosign keyless and get SLSA provenance.
 - Actions are pinned to SHAs, workflow tokens are read-only unless a job needs more, and Dependabot keeps all of it updated.
+- Branch protection for `main` is in `.github/rulesets/main.json`: PRs only, all CI checks required, no force-push.
 
 Verify a release:
 

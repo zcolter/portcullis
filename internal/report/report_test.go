@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zcolter/labguard/internal/rules"
+	"github.com/zcolter/portcullis/internal/rules"
 )
 
-var sample = []rules.Finding{{RuleID: "LG002", Title: "Privileged container", Severity: rules.High, SeverityStr: "HIGH", File: "a/compose.yml", Line: 4, Service: "web", Message: "privileged"}}
+var sample = []rules.Finding{{RuleID: "PC002", Title: "Privileged container", Severity: rules.High, SeverityStr: "HIGH", File: "a/compose.yml", Line: 4, Service: "web", Message: "privileged"}}
 
 func TestFormats(t *testing.T) {
 	for _, format := range []string{"text", "json", "sarif", "markdown"} {
@@ -17,7 +17,7 @@ func TestFormats(t *testing.T) {
 		if err := Write(&b, format, "test", sample); err != nil {
 			t.Fatalf("%s: %v", format, err)
 		}
-		if !strings.Contains(b.String(), "LG002") {
+		if !strings.Contains(b.String(), "PC002") {
 			t.Errorf("%s output missing rule id:\n%s", format, b.String())
 		}
 	}

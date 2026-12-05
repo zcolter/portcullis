@@ -65,7 +65,7 @@ func Parse(path string, data []byte) (*File, error) {
 	for i := 0; i+1 < len(services.Content); i += 2 {
 		k, v := services.Content[i], services.Content[i+1]
 		svc := Service{Name: k.Value, Line: k.Line, Node: v, Ignore: map[string]bool{}}
-		if ig := Lookup(v, "x-labguard-ignore"); ig != nil {
+		if ig := Lookup(v, "x-portcullis-ignore"); ig != nil {
 			for _, id := range ig.Content {
 				svc.Ignore[id.Value] = true
 			}

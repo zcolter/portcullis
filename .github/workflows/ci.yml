@@ -73,26 +73,26 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: go build -o labguard ./cmd/labguard
+      - run: go build -o portcullis ./cmd/portcullis
       - name: Hardened stack passes
-        run: ./labguard scan --fail-on low examples/hardened
+        run: ./portcullis scan --fail-on low examples/hardened
       - name: Insecure stack is caught
         run: |
-          ./labguard scan --format markdown --fail-on none examples/homelab >> "$GITHUB_STEP_SUMMARY"
-          for id in LG001 LG002 LG003 LG004 LG005 LG006 LG007 LG008 LG009 LG010 LG011; do
-            ./labguard scan --format json --fail-on none examples/homelab | grep -q "\"$id\"" \
+          ./portcullis scan --format markdown --fail-on none examples/homelab >> "$GITHUB_STEP_SUMMARY"
+          for id in PC001 PC002 PC003 PC004 PC005 PC006 PC007 PC008 PC009 PC010 PC011; do
+            ./portcullis scan --format json --fail-on none examples/homelab | grep -q "\"$id\"" \
               || { echo "::error::rule $id did not fire on examples/homelab"; exit 1; }
           done
-          if ./labguard scan examples/homelab > /dev/null; then
+          if ./portcullis scan examples/homelab > /dev/null; then
             echo "::error::expected non-zero exit on insecure stack"; exit 1
           fi
       - name: SARIF
-        run: ./labguard scan --format sarif --fail-on none --output labguard.sarif examples/hardened
+        run: ./portcullis scan --format sarif --fail-on none --output portcullis.sarif examples/hardened
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: github.event.repository.visibility == 'public'
         with:
-          sarif_file: labguard.sarif
-          category: labguard
+          sarif_file: portcullis.sarif
+          category: portcullis
 
   container:
     runs-on: ubuntu-latest
@@ -108,15 +108,15 @@ jobs:
         with:
           context: .
           load: true
-          tags: labguard:ci
+          tags: portcullis:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test image
-        run: docker run --rm -v "$PWD/examples:/work:ro" labguard:ci scan --fail-on low hardened
+        run: docker run --rm -v "$PWD/examples:/work:ro" portcullis:ci scan --fail-on low hardened
       - name: Trivy image scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: labguard:ci
+          image-ref: portcullis:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"

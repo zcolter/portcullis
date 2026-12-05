@@ -8,19 +8,19 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/zcolter/labguard/internal/compose"
-	"github.com/zcolter/labguard/internal/report"
-	"github.com/zcolter/labguard/internal/rules"
+	"github.com/zcolter/portcullis/internal/compose"
+	"github.com/zcolter/portcullis/internal/report"
+	"github.com/zcolter/portcullis/internal/rules"
 )
 
 var version = "dev"
 
-const usage = `labguard - security linter for homelab docker-compose files
+const usage = `portcullis - security linter for homelab docker-compose files
 
 Usage:
-  labguard scan [flags] [path ...]   scan files or directories (default ".")
-  labguard rules                     list all rules
-  labguard version
+  portcullis scan [flags] [path ...]   scan files or directories (default ".")
+  portcullis rules                     list all rules
+  portcullis version
 
 Scan flags:
 `

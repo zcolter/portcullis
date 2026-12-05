@@ -1,7 +1,7 @@
 services:
   socket-proxy:
     image: tecnativa/docker-socket-proxy:3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab
-    x-labguard-ignore: [LG001]
+    x-portcullis-ignore: [PC001]
     environment:
       CONTAINERS: 1
     volumes:

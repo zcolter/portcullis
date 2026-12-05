@@ -30,14 +30,14 @@ func TestDiscover(t *testing.T) {
 }
 
 func TestParse(t *testing.T) {
-	f, err := Parse("x.yml", []byte("services:\n  web:\n    image: nginx\n    x-labguard-ignore: [LG008]\n  db:\n    image: postgres\n"))
+	f, err := Parse("x.yml", []byte("services:\n  web:\n    image: nginx\n    x-portcullis-ignore: [PC008]\n  db:\n    image: postgres\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(f.Services) != 2 || f.Services[0].Name != "web" || f.Services[1].Line != 5 {
 		t.Fatalf("unexpected services: %+v", f.Services)
 	}
-	if !f.Services[0].Ignore["LG008"] {
+	if !f.Services[0].Ignore["PC008"] {
 		t.Error("ignore list not parsed")
 	}
 }

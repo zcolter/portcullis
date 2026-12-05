@@ -1,12 +1,12 @@
 version: 2
-project_name: labguard
+project_name: portcullis
 
 before:
   hooks:
     - go mod tidy
 
 builds:
-  - main: ./cmd/labguard
+  - main: ./cmd/portcullis
     env: [CGO_ENABLED=0]
     flags: [-trimpath]
     ldflags: ["-s -w -X main.version={{ .Version }}"]

@@ -1,4 +1,4 @@
-name: labguard
+name: portcullis
 description: Security linter for homelab docker-compose files. Uploads findings to GitHub code scanning.
 branding:
   icon: shield
@@ -12,7 +12,7 @@ inputs:
     description: Fail the step at or above this severity (low, medium, high, none)
     default: medium
   version:
-    description: labguard version to install
+    description: portcullis version to install
     default: latest
   upload-sarif:
     description: Upload results to GitHub code scanning (needs security-events write)
@@ -25,24 +25,24 @@ runs:
       with:
         go-version: stable
         cache: false
-    - name: Install labguard
+    - name: Install portcullis
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
-      run: go install "github.com/zcolter/labguard/cmd/labguard@${VERSION}"
+      run: go install "github.com/zcolter/portcullis/cmd/portcullis@${VERSION}"
     - name: Scan
       shell: bash
       env:
         SCAN_PATH: ${{ inputs.path }}
       run: |
         # shellcheck disable=SC2086
-        labguard scan --format sarif --fail-on none --output labguard.sarif $SCAN_PATH
-        labguard scan --format markdown --fail-on none $SCAN_PATH >> "$GITHUB_STEP_SUMMARY"
+        portcullis scan --format sarif --fail-on none --output portcullis.sarif $SCAN_PATH
+        portcullis scan --format markdown --fail-on none $SCAN_PATH >> "$GITHUB_STEP_SUMMARY"
     - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       if: inputs.upload-sarif == 'true'
       with:
-        sarif_file: labguard.sarif
-        category: labguard
+        sarif_file: portcullis.sarif
+        category: portcullis
     - name: Enforce threshold
       shell: bash
       env:
@@ -50,4 +50,4 @@ runs:
         FAIL_ON: ${{ inputs.fail-on }}
       run: |
         # shellcheck disable=SC2086
-        labguard scan --fail-on "$FAIL_ON" $SCAN_PATH
+        portcullis scan --fail-on "$FAIL_ON" $SCAN_PATH

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/zcolter/labguard/internal/rules"
+	"github.com/zcolter/portcullis/internal/rules"
 )
 
 func Write(w io.Writer, format, version string, findings []rules.Finding) error {
@@ -45,10 +45,10 @@ var badge = map[rules.Severity]string{rules.High: "**HIGH**", rules.Medium: "MED
 
 func markdown(w io.Writer, findings []rules.Finding) error {
 	if len(findings) == 0 {
-		_, err := fmt.Fprintln(w, "labguard: no findings")
+		_, err := fmt.Fprintln(w, "portcullis: no findings")
 		return err
 	}
-	fmt.Fprintf(w, "labguard: %d finding(s)\n\n| Severity | Rule | Location | Service | Issue |\n|---|---|---|---|---|\n", len(findings))
+	fmt.Fprintf(w, "portcullis: %d finding(s)\n\n| Severity | Rule | Location | Service | Issue |\n|---|---|---|---|---|\n", len(findings))
 	for _, f := range findings {
 		fmt.Fprintf(w, "| %s | %s | `%s:%d` | %s | %s |\n", badge[f.Severity], f.RuleID, f.File, f.Line, f.Service, strings.ReplaceAll(f.Message, "|", "\\|"))
 	}
@@ -135,7 +135,7 @@ func level(s rules.Severity) string {
 }
 
 func sarif(w io.Writer, version string, findings []rules.Finding) error {
-	driver := sarifDriver{Name: "labguard", Version: version, InformationURI: "https://github.com/zcolter/labguard"}
+	driver := sarifDriver{Name: "portcullis", Version: version, InformationURI: "https://github.com/zcolter/portcullis"}
 	for _, r := range rules.All {
 		driver.Rules = append(driver.Rules, sarifRule{
 			ID: r.ID, Name: r.Title,

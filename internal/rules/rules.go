@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zcolter/labguard/internal/compose"
+	"github.com/zcolter/portcullis/internal/compose"
 	"gopkg.in/yaml.v3"
 )
 
@@ -75,7 +75,7 @@ var (
 
 var All = []Rule{
 	{
-		ID: "LG001", Title: "Docker socket mounted", Severity: High,
+		ID: "PC001", Title: "Docker socket mounted", Severity: High,
 		Remediation: "Use a socket proxy (e.g. tecnativa/docker-socket-proxy) with only the API calls the service needs.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -88,7 +88,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG002", Title: "Privileged container", Severity: High,
+		ID: "PC002", Title: "Privileged container", Severity: High,
 		Remediation: "Remove privileged: true and grant only the specific capabilities or devices required.",
 		check: func(s compose.Service) []hit {
 			if n := s.Get("privileged"); n != nil && n.Value == "true" {
@@ -98,7 +98,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG003", Title: "Host network namespace", Severity: Medium,
+		ID: "PC003", Title: "Host network namespace", Severity: Medium,
 		Remediation: "Use a bridge network and publish only the needed ports.",
 		check: func(s compose.Service) []hit {
 			if n := s.Get("network_mode"); n != nil && n.Value == "host" {
@@ -108,7 +108,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG004", Title: "Host PID or IPC namespace", Severity: High,
+		ID: "PC004", Title: "Host PID or IPC namespace", Severity: High,
 		Remediation: "Remove pid: host / ipc: host unless the service is a monitoring agent that truly needs it.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -121,7 +121,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG005", Title: "Dangerous capability added", Severity: High,
+		ID: "PC005", Title: "Dangerous capability added", Severity: High,
 		Remediation: "Drop the capability or replace it with a narrower one.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -137,7 +137,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG006", Title: "Hardcoded secret in environment", Severity: Medium,
+		ID: "PC006", Title: "Hardcoded secret in environment", Severity: Medium,
 		Remediation: "Move the value to an .env file kept out of git, or use Docker secrets, and reference it as ${VAR}.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -150,7 +150,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG007", Title: "Port published on all interfaces", Severity: Medium,
+		ID: "PC007", Title: "Port published on all interfaces", Severity: Medium,
 		Remediation: "Bind to a specific address, e.g. \"127.0.0.1:8080:80\", or put the service behind a reverse proxy.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -163,7 +163,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG008", Title: "Unpinned image", Severity: Low,
+		ID: "PC008", Title: "Unpinned image", Severity: Low,
 		Remediation: "Pin to a version tag, ideally with a digest (image: nginx:1.27@sha256:...), and let Renovate or Dependabot bump it.",
 		check: func(s compose.Service) []hit {
 			n := s.Get("image")
@@ -178,7 +178,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG009", Title: "Sensitive host path mounted", Severity: High,
+		ID: "PC009", Title: "Sensitive host path mounted", Severity: High,
 		Remediation: "Mount only the specific subdirectory needed, read-only (:ro) where possible.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -197,7 +197,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG010", Title: "Security profile disabled", Severity: High,
+		ID: "PC010", Title: "Security profile disabled", Severity: High,
 		Remediation: "Remove the unconfined seccomp/apparmor override or supply a custom profile.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -213,7 +213,7 @@ var All = []Rule{
 		},
 	},
 	{
-		ID: "LG011", Title: "Privilege escalation not blocked", Severity: Low,
+		ID: "PC011", Title: "Privilege escalation not blocked", Severity: Low,
 		Remediation: "Add security_opt: [\"no-new-privileges:true\"].",
 		check: func(s compose.Service) []hit {
 			if n := s.Get("security_opt"); n != nil {

@@ -1,4 +1,4 @@
-module github.com/zcolter/labguard
+module github.com/zcolter/portcullis
 
 go 1.26.2
 

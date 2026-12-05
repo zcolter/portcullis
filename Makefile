@@ -1,7 +1,7 @@
 .PHONY: build test lint vuln scan docker ci
 
 build:
-	go build -trimpath -o labguard ./cmd/labguard
+	go build -trimpath -o portcullis ./cmd/portcullis
 
 test:
 	go test -race -coverprofile=coverage.out ./...
@@ -14,10 +14,10 @@ vuln:
 	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
 scan: build
-	./labguard scan --fail-on low examples/hardened
-	./labguard scan --fail-on none examples/homelab
+	./portcullis scan --fail-on low examples/hardened
+	./portcullis scan --fail-on none examples/homelab
 
 docker:
-	docker build -t labguard:dev .
+	docker build -t portcullis:dev .
 
 ci: lint test vuln scan

@@ -1,4 +1,4 @@
-# Intentionally insecure homelab stack. labguard should flag this.
+# don't run this
 services:
   portainer:
     image: portainer/portainer-ce

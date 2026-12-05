@@ -1,4 +1,3 @@
-// Package compose loads docker-compose files as YAML nodes so rules can report exact line numbers.
 package compose
 
 import (
@@ -26,7 +25,6 @@ type Service struct {
 	Ignore map[string]bool
 }
 
-// Get returns the value node for key in this service, or nil.
 func (s Service) Get(key string) *yaml.Node {
 	return Lookup(s.Node, key)
 }
@@ -77,7 +75,6 @@ func Parse(path string, data []byte) (*File, error) {
 	return f, nil
 }
 
-// Discover expands files and directories into a sorted list of compose files.
 func Discover(paths []string) ([]string, error) {
 	seen := map[string]bool{}
 	for _, p := range paths {

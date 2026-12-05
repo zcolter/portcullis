@@ -1,4 +1,3 @@
-// Package report renders findings as text, JSON or SARIF 2.1.0.
 package report
 
 import (
@@ -42,14 +41,14 @@ func text(w io.Writer, findings []rules.Finding) error {
 	return err
 }
 
-var badge = map[rules.Severity]string{rules.High: "🔴 HIGH", rules.Medium: "🟠 MEDIUM", rules.Low: "🟡 LOW"}
+var badge = map[rules.Severity]string{rules.High: "**HIGH**", rules.Medium: "MEDIUM", rules.Low: "low"}
 
 func markdown(w io.Writer, findings []rules.Finding) error {
 	if len(findings) == 0 {
-		_, err := fmt.Fprintln(w, "### labguard: no findings ✅")
+		_, err := fmt.Fprintln(w, "labguard: no findings")
 		return err
 	}
-	fmt.Fprintf(w, "### labguard: %d finding(s)\n\n| Severity | Rule | Location | Service | Issue |\n|---|---|---|---|---|\n", len(findings))
+	fmt.Fprintf(w, "labguard: %d finding(s)\n\n| Severity | Rule | Location | Service | Issue |\n|---|---|---|---|---|\n", len(findings))
 	for _, f := range findings {
 		fmt.Fprintf(w, "| %s | %s | `%s:%d` | %s | %s |\n", badge[f.Severity], f.RuleID, f.File, f.Line, f.Service, strings.ReplaceAll(f.Message, "|", "\\|"))
 	}
@@ -122,7 +121,7 @@ type sarifLocation struct {
 	} `json:"physicalLocation"`
 }
 
-// securityScores map onto GitHub code scanning's security-severity buckets.
+// github code scanning buckets: >=7 high, >=4 medium
 var securityScores = map[rules.Severity]string{rules.High: "8.0", rules.Medium: "5.5", rules.Low: "3.0"}
 
 func level(s rules.Severity) string {

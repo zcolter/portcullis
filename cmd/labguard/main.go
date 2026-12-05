@@ -13,7 +13,6 @@ import (
 	"github.com/zcolter/labguard/internal/rules"
 )
 
-// Set by goreleaser via -ldflags.
 var version = "dev"
 
 const usage = `labguard - security linter for homelab docker-compose files

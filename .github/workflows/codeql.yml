@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   analyze:
-    # Code scanning on private repos needs GitHub Advanced Security.
+    # needs GHAS on private repos
     if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     permissions:

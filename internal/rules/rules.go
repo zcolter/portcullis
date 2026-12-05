@@ -1,4 +1,3 @@
-// Package rules holds the security checks run against each compose service.
 package rules
 
 import (
@@ -74,7 +73,6 @@ var (
 	sensitivePaths = []string{"/", "/etc", "/root", "/proc", "/sys", "/boot", "/dev", "/var/lib/docker", "/home"}
 )
 
-// All is every rule, ordered by ID.
 var All = []Rule{
 	{
 		ID: "LG001", Title: "Docker socket mounted", Severity: High,
@@ -83,7 +81,7 @@ var All = []Rule{
 			var out []hit
 			for _, v := range volumes(s) {
 				if strings.HasSuffix(v.source, "docker.sock") {
-					out = append(out, hit{v.line, fmt.Sprintf("mounts %s, which is root-equivalent access to the host", v.source)})
+					out = append(out, hit{v.line, fmt.Sprintf("mounts %s (root on the host)", v.source)})
 				}
 			}
 			return out
@@ -94,7 +92,7 @@ var All = []Rule{
 		Remediation: "Remove privileged: true and grant only the specific capabilities or devices required.",
 		check: func(s compose.Service) []hit {
 			if n := s.Get("privileged"); n != nil && n.Value == "true" {
-				return []hit{{n.Line, "runs with privileged: true (all capabilities, all devices)"}}
+				return []hit{{n.Line, "privileged: true"}}
 			}
 			return nil
 		},
@@ -104,7 +102,7 @@ var All = []Rule{
 		Remediation: "Use a bridge network and publish only the needed ports.",
 		check: func(s compose.Service) []hit {
 			if n := s.Get("network_mode"); n != nil && n.Value == "host" {
-				return []hit{{n.Line, "uses network_mode: host, bypassing network isolation"}}
+				return []hit{{n.Line, "network_mode: host"}}
 			}
 			return nil
 		},
@@ -116,7 +114,7 @@ var All = []Rule{
 			var out []hit
 			for _, k := range []string{"pid", "ipc"} {
 				if n := s.Get(k); n != nil && n.Value == "host" {
-					out = append(out, hit{n.Line, fmt.Sprintf("shares the host %s namespace", strings.ToUpper(k))})
+					out = append(out, hit{n.Line, fmt.Sprintf("shares host %s namespace", strings.ToUpper(k))})
 				}
 			}
 			return out
@@ -145,7 +143,7 @@ var All = []Rule{
 			var out []hit
 			for _, e := range env(s) {
 				if secretKey.MatchString(e.key) && e.value != "" && !interpolated.MatchString(e.value) {
-					out = append(out, hit{e.line, fmt.Sprintf("%s is set to a literal value", e.key)})
+					out = append(out, hit{e.line, fmt.Sprintf("%s is hardcoded", e.key)})
 				}
 			}
 			return out
@@ -158,7 +156,7 @@ var All = []Rule{
 			var out []hit
 			for _, p := range ports(s) {
 				if p.published && (p.hostIP == "" || p.hostIP == "0.0.0.0" || p.hostIP == "::") {
-					out = append(out, hit{p.line, fmt.Sprintf("port %q is reachable from every interface", p.raw)})
+					out = append(out, hit{p.line, fmt.Sprintf("port %q bound to all interfaces", p.raw)})
 				}
 			}
 			return out
@@ -174,7 +172,7 @@ var All = []Rule{
 			}
 			ref := n.Value[strings.LastIndex(n.Value, "/")+1:]
 			if !strings.Contains(ref, ":") || strings.HasSuffix(ref, ":latest") {
-				return []hit{{n.Line, fmt.Sprintf("image %q is not pinned to a version", n.Value)}}
+				return []hit{{n.Line, fmt.Sprintf("%s is not pinned", n.Value)}}
 			}
 			return nil
 		},
@@ -207,7 +205,7 @@ var All = []Rule{
 				for _, o := range n.Content {
 					v := strings.ReplaceAll(o.Value, "=", ":")
 					if v == "seccomp:unconfined" || v == "apparmor:unconfined" || v == "label:disable" {
-						out = append(out, hit{o.Line, fmt.Sprintf("security_opt %q disables a kernel security profile", o.Value)})
+						out = append(out, hit{o.Line, fmt.Sprintf("security_opt %s", o.Value)})
 					}
 				}
 			}
@@ -225,7 +223,7 @@ var All = []Rule{
 					}
 				}
 			}
-			return []hit{{s.Line, "no-new-privileges is not set"}}
+			return []hit{{s.Line, "no-new-privileges not set"}}
 		},
 	},
 }
@@ -239,7 +237,6 @@ func ByID(id string) (Rule, bool) {
 	return Rule{}, false
 }
 
-// Check runs every rule against every service in f.
 func Check(f *compose.File) []Finding {
 	var out []Finding
 	for _, s := range f.Services {
@@ -345,7 +342,7 @@ func ports(s compose.Service) []port {
 	return out
 }
 
-// parseShortPort handles "80", "8080:80", "127.0.0.1:8080:80" and "[::1]:8080:80".
+// "80", "8080:80", "127.0.0.1:8080:80", "[::1]:8080:80"
 func parseShortPort(raw string, line int) port {
 	p := port{raw: raw, line: line, published: true}
 	spec, _, _ := strings.Cut(raw, "/")

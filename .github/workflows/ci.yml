@@ -61,7 +61,6 @@ jobs:
           go-version-file: go.mod
       - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
-  # Dogfood: labguard must catch every issue in the insecure stack and pass the hardened one.
   self-scan:
     runs-on: ubuntu-latest
     permissions:

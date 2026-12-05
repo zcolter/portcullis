@@ -73,6 +73,4 @@ gh attestation verify portcullis_*_linux_amd64.tar.gz --repo zcolter/portcullis
 
 ## TODO
 
-- `--exclude` paths
-- user-defined rules
-- check whether services sit behind an auth proxy
+See [issues](https://github.com/zcolter/portcullis/issues).

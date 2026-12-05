@@ -1,0 +1,4 @@
+/labguard
+/dist/
+*.sarif
+coverage.out

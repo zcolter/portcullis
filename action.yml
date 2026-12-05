@@ -1,0 +1,53 @@
+name: labguard
+description: Security linter for homelab docker-compose files. Uploads findings to GitHub code scanning.
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  path:
+    description: Files or directories to scan (space-separated)
+    default: "."
+  fail-on:
+    description: Fail the step at or above this severity (low, medium, high, none)
+    default: medium
+  version:
+    description: labguard version to install
+    default: latest
+  upload-sarif:
+    description: Upload results to GitHub code scanning (needs security-events write)
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version: stable
+        cache: false
+    - name: Install labguard
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: go install "github.com/zcolter/labguard/cmd/labguard@${VERSION}"
+    - name: Scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+      run: |
+        # shellcheck disable=SC2086
+        labguard scan --format sarif --fail-on none --output labguard.sarif $SCAN_PATH
+        labguard scan --format markdown --fail-on none $SCAN_PATH >> "$GITHUB_STEP_SUMMARY"
+    - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      if: inputs.upload-sarif == 'true'
+      with:
+        sarif_file: labguard.sarif
+        category: labguard
+    - name: Enforce threshold
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        # shellcheck disable=SC2086
+        labguard scan --fail-on "$FAIL_ON" $SCAN_PATH

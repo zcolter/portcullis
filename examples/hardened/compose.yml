@@ -1,0 +1,37 @@
+# The same stack, hardened. labguard reports nothing here.
+services:
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:3.4@sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab
+    x-labguard-ignore: [LG001]
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt: ["no-new-privileges:true"]
+
+  portainer:
+    image: portainer/portainer-ce:2.27.9
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      DOCKER_HOST: tcp://socket-proxy:2375
+    security_opt: ["no-new-privileges:true"]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    security_opt: ["no-new-privileges:true"]
+
+  pihole:
+    image: pihole/pihole:2024.07.0
+    ports:
+      - target: 53
+        published: 53
+        protocol: udp
+        host_ip: 192.168.1.10
+    environment:
+      - WEBPASSWORD=${PIHOLE_PASSWORD}
+    security_opt: ["no-new-privileges:true"]

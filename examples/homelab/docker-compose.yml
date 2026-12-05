@@ -1,0 +1,44 @@
+# Intentionally insecure homelab stack. labguard should flag this.
+services:
+  portainer:
+    image: portainer/portainer-ce
+    ports:
+      - "9000:9000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+
+  plex:
+    image: plexinc/pms-docker:latest
+    network_mode: host
+    privileged: true
+    volumes:
+      - /:/host
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: hunter2
+
+  pihole:
+    image: pihole/pihole:2024.07.0
+    ports:
+      - "53:53/udp"
+    cap_add:
+      - NET_ADMIN
+    environment:
+      - WEBPASSWORD=changeme
+    security_opt:
+      - apparmor:unconfined
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    pid: host
+    x-labguard-ignore: [LG011]
+    volumes:
+      - /proc:/host/proc:ro
+
+volumes:
+  portainer_data:

@@ -2,3 +2,4 @@
 /dist/
 *.sarif
 coverage.out
+dist/

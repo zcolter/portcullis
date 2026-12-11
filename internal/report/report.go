@@ -22,6 +22,14 @@ func Write(w io.Writer, format, version string, findings []rules.Finding) error 
 	case "markdown":
 		return markdown(w, findings)
 	}
+	return CheckFormat(format)
+}
+
+func CheckFormat(format string) error {
+	switch format {
+	case "text", "json", "sarif", "markdown":
+		return nil
+	}
 	return fmt.Errorf("unknown format %q (want text, json, sarif, markdown)", format)
 }
 

@@ -97,6 +97,11 @@ func scan(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
+	if err := report.CheckFormat(*format); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
+
 	threshold := rules.Severity(0)
 	if *failOn != "none" {
 		s, err := rules.ParseSeverity(*failOn)
@@ -114,6 +119,9 @@ func scan(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
+	}
+	if len(files) == 0 {
+		fmt.Fprintf(stderr, "warning: no compose files found in %s\n", strings.Join(paths, " "))
 	}
 
 	var findings []rules.Finding

@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -40,6 +42,29 @@ func TestFlagsAfterPaths(t *testing.T) {
 	errOut.Reset()
 	if code := run([]string{"scan", "--fail-on", "none", "--", "--format"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "--format") {
 		t.Errorf("after --, args should be paths: exit = %d, stderr %q", code, errOut.String())
+	}
+}
+
+func TestBadFormatNoOutputFile(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "r.txt")
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"scan", "--format", "bogus", "--output", out, "../../examples"}, &stdout, &stderr); code != 2 {
+		t.Errorf("exit = %d, want 2", code)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Errorf("--output file should not be created on a bad format (stat err %v)", err)
+	}
+}
+
+func TestNoFilesWarning(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"scan", t.TempDir()}, &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "warning: no compose files found") {
+		t.Errorf("exit = %d, stderr %q", code, errOut.String())
+	}
+	errOut.Reset()
+	run([]string{"scan", "--fail-on", "none", "../../examples"}, &out, &errOut)
+	if strings.Contains(errOut.String(), "warning") {
+		t.Errorf("unexpected warning: %q", errOut.String())
 	}
 }
 

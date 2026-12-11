@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"text/tabwriter"
 
 	"github.com/zcolter/portcullis/internal/compose"
@@ -60,6 +61,8 @@ func scan(args []string, stdout, stderr io.Writer) int {
 	format := fs.String("format", "text", "output format: text, json, sarif, markdown")
 	failOn := fs.String("fail-on", "medium", "exit 1 if any finding is at or above this severity: low, medium, high, none")
 	output := fs.String("output", "", "write report to this file instead of stdout")
+	var exclude multiFlag
+	fs.Var(&exclude, "exclude", "skip paths matching this glob (** for any depth), repeatable")
 	fs.Usage = func() { fmt.Fprint(stderr, usage); fs.PrintDefaults() }
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -82,7 +85,7 @@ func scan(args []string, stdout, stderr io.Writer) int {
 	if len(paths) == 0 {
 		paths = []string{"."}
 	}
-	files, err := compose.Discover(paths)
+	files, err := compose.Discover(paths, exclude)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
@@ -123,3 +126,8 @@ func scan(args []string, stdout, stderr io.Writer) int {
 	}
 	return 0
 }
+
+type multiFlag []string
+
+func (m *multiFlag) String() string     { return strings.Join(*m, ",") }
+func (m *multiFlag) Set(v string) error { *m = append(*m, v); return nil }

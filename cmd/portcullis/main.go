@@ -89,7 +89,8 @@ func scan(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprint(stderr, "Usage: portcullis scan [flags] [path ...]\n\nScans files or directories (default \".\") for compose files.\n\nFlags:\n")
 		fs.PrintDefaults()
 	}
-	if err := fs.Parse(args); err != nil {
+	paths, err := parseInterspersed(fs, args)
+	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
 		}
@@ -106,7 +107,6 @@ func scan(args []string, stdout, stderr io.Writer) int {
 		threshold = s
 	}
 
-	paths := fs.Args()
 	if len(paths) == 0 {
 		paths = []string{"."}
 	}
@@ -150,6 +150,25 @@ func scan(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	return 0
+}
+
+// parseInterspersed lets flags come after paths; anything after "--" is a path.
+func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var pos []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		rest := fs.Args()
+		if n := len(args) - len(rest); n > 0 && args[n-1] == "--" {
+			return append(pos, rest...), nil
+		}
+		if len(rest) == 0 {
+			return pos, nil
+		}
+		pos = append(pos, rest[0])
+		args = rest[1:]
+	}
 }
 
 type multiFlag []string

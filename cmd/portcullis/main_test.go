@@ -28,6 +28,21 @@ func TestExclude(t *testing.T) {
 	}
 }
 
+func TestFlagsAfterPaths(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"scan", "../../examples/homelab", "--format", "json", "--fail-on", "none"}, &out, &errOut); code != 0 || !strings.HasPrefix(out.String(), "[") {
+		t.Errorf("exit = %d, want 0 with JSON output\n%s%s", code, out.String(), errOut.String())
+	}
+	out.Reset()
+	if code := run([]string{"scan", "../../examples/hardened", "--fail-on", "low", "../../examples/homelab", "--exclude", "homelab/**"}, &out, &errOut); code != 1 {
+		t.Errorf("mixed flags/paths exit = %d, want 1 (homelab still scanned)", code)
+	}
+	errOut.Reset()
+	if code := run([]string{"scan", "--fail-on", "none", "--", "--format"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "--format") {
+		t.Errorf("after --, args should be paths: exit = %d, stderr %q", code, errOut.String())
+	}
+}
+
 func TestHelp(t *testing.T) {
 	for _, tc := range []struct {
 		args []string

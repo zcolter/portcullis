@@ -29,6 +29,7 @@ or `docker run --rm -v "$PWD:/work:ro" ghcr.io/zcolter/portcullis:1 scan`
 ```
 portcullis scan [--format text|json|sarif|markdown] [--fail-on low|medium|high|none] [--exclude glob ...] [path ...]
 portcullis rules
+portcullis help [command]
 ```
 
 Exits 1 if anything at or above `--fail-on` (default medium) is found.

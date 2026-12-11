@@ -22,8 +22,9 @@ Usage:
   portcullis scan [flags] [path ...]   scan files or directories (default ".")
   portcullis rules                     list all rules
   portcullis version
+  portcullis help [command]            show help
 
-Scan flags:
+Run "portcullis help scan" for scan flags.
 `
 
 func main() {
@@ -47,11 +48,32 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 		return 0
+	case "help", "-h", "--help":
+		return help(args[1:], stdout, stderr)
 	case "version", "--version":
 		fmt.Fprintln(stdout, version)
 		return 0
 	}
 	fmt.Fprintf(stderr, "unknown command %q\n\n%s", args[0], usage)
+	return 2
+}
+
+func help(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(stdout, usage)
+		return 0
+	}
+	switch args[0] {
+	case "scan":
+		return scan([]string{"-h"}, stdout, stdout)
+	case "rules":
+		fmt.Fprintln(stdout, "Usage: portcullis rules\n\nLists every rule with its ID, severity and title.")
+		return 0
+	case "version":
+		fmt.Fprintln(stdout, "Usage: portcullis version\n\nPrints the portcullis version.")
+		return 0
+	}
+	fmt.Fprintf(stderr, "unknown help topic %q\n", args[0])
 	return 2
 }
 
@@ -63,7 +85,10 @@ func scan(args []string, stdout, stderr io.Writer) int {
 	output := fs.String("output", "", "write report to this file instead of stdout")
 	var exclude multiFlag
 	fs.Var(&exclude, "exclude", "skip paths matching this glob (** for any depth), repeatable")
-	fs.Usage = func() { fmt.Fprint(stderr, usage); fs.PrintDefaults() }
+	fs.Usage = func() {
+		fmt.Fprint(stderr, "Usage: portcullis scan [flags] [path ...]\n\nScans files or directories (default \".\") for compose files.\n\nFlags:\n")
+		fs.PrintDefaults()
+	}
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0

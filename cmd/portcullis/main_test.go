@@ -28,6 +28,29 @@ func TestExclude(t *testing.T) {
 	}
 }
 
+func TestHelp(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		code int
+		want string
+	}{
+		{[]string{"help"}, 0, "portcullis scan"},
+		{[]string{"-h"}, 0, "portcullis scan"},
+		{[]string{"--help"}, 0, "portcullis scan"},
+		{[]string{"help", "scan"}, 0, "-fail-on"},
+		{[]string{"help", "rules"}, 0, "portcullis rules"},
+		{[]string{"help", "version"}, 0, "portcullis version"},
+		{[]string{"help", "bogus"}, 2, ""},
+		{nil, 2, ""},
+	} {
+		var out, errOut bytes.Buffer
+		code := run(tc.args, &out, &errOut)
+		if code != tc.code || !strings.Contains(out.String(), tc.want) {
+			t.Errorf("%v: exit=%d stdout=%q", tc.args, code, out.String())
+		}
+	}
+}
+
 func TestSARIF(t *testing.T) {
 	var out, errOut bytes.Buffer
 	run([]string{"scan", "--format", "sarif", "--fail-on", "none", "../../examples/homelab"}, &out, &errOut)

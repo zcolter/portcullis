@@ -27,11 +27,17 @@ or `docker run --rm -v "$PWD:/work:ro" ghcr.io/zcolter/portcullis:1 scan`
 ## Usage
 
 ```
-portcullis scan [--format text|json|sarif|markdown] [--fail-on low|medium|high|none] [path ...]
+portcullis scan [--format text|json|sarif|markdown] [--fail-on low|medium|high|none] [--exclude glob ...] [path ...]
 portcullis rules
 ```
 
 Exits 1 if anything at or above `--fail-on` (default medium) is found.
+
+`--exclude` skips paths (relative to the directory you're scanning, `**` works). Repeat it for more than one. Files you name directly still get scanned.
+
+```
+portcullis scan --exclude "examples/**" --exclude "**/*.override.yml" .
+```
 
 To skip a rule for one service:
 
@@ -50,6 +56,8 @@ To skip a rule for one service:
   with:
     path: .
     fail-on: medium
+    exclude: |
+      examples/**
 ```
 
 Needs `security-events: write` if you want results in code scanning.

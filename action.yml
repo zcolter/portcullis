@@ -8,6 +8,9 @@ inputs:
   path:
     description: Files or directories to scan (space-separated)
     default: "."
+  exclude:
+    description: Glob patterns to skip, relative to each path (space- or newline-separated, ** for any depth)
+    default: ""
   fail-on:
     description: Fail the step at or above this severity (low, medium, high, none)
     default: medium
@@ -34,10 +37,15 @@ runs:
       shell: bash
       env:
         SCAN_PATH: ${{ inputs.path }}
+        EXCLUDE: ${{ inputs.exclude }}
       run: |
+        set -f
+        args=()
+        for p in $EXCLUDE; do args+=(--exclude "$p"); done
         # shellcheck disable=SC2086
-        portcullis scan --format sarif --fail-on none --output portcullis.sarif $SCAN_PATH
-        portcullis scan --format markdown --fail-on none $SCAN_PATH >> "$GITHUB_STEP_SUMMARY"
+        portcullis scan --format sarif --fail-on none --output portcullis.sarif "${args[@]}" $SCAN_PATH
+        # shellcheck disable=SC2086
+        portcullis scan --format markdown --fail-on none "${args[@]}" $SCAN_PATH >> "$GITHUB_STEP_SUMMARY"
     - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       if: inputs.upload-sarif == 'true'
       with:
@@ -48,6 +56,10 @@ runs:
       env:
         SCAN_PATH: ${{ inputs.path }}
         FAIL_ON: ${{ inputs.fail-on }}
+        EXCLUDE: ${{ inputs.exclude }}
       run: |
+        set -f
+        args=()
+        for p in $EXCLUDE; do args+=(--exclude "$p"); done
         # shellcheck disable=SC2086
-        portcullis scan --fail-on "$FAIL_ON" $SCAN_PATH
+        portcullis scan --fail-on "$FAIL_ON" "${args[@]}" $SCAN_PATH

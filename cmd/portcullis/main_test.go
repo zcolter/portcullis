@@ -18,6 +18,16 @@ func TestExamples(t *testing.T) {
 	}
 }
 
+func TestExclude(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"scan", "--exclude", "homelab/**", "../../examples"}, &out, &errOut); code != 0 {
+		t.Errorf("exit = %d, want 0 with homelab excluded\n%s", code, out.String())
+	}
+	if code := run([]string{"scan", "--exclude", "[", "."}, &out, &errOut); code != 2 {
+		t.Errorf("bad pattern exit = %d, want 2", code)
+	}
+}
+
 func TestSARIF(t *testing.T) {
 	var out, errOut bytes.Buffer
 	run([]string{"scan", "--format", "sarif", "--fail-on", "none", "../../examples/homelab"}, &out, &errOut)

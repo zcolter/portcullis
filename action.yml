@@ -38,7 +38,7 @@ runs:
         # shellcheck disable=SC2086
         portcullis scan --format sarif --fail-on none --output portcullis.sarif $SCAN_PATH
         portcullis scan --format markdown --fail-on none $SCAN_PATH >> "$GITHUB_STEP_SUMMARY"
-    - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+    - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
       if: inputs.upload-sarif == 'true'
       with:
         sarif_file: portcullis.sarif

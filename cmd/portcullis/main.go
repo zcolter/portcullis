@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -19,10 +20,10 @@ var version = "dev"
 const usage = `portcullis - security linter for homelab docker-compose files
 
 Usage:
-  portcullis scan [flags] [path ...]   scan files or directories (default ".")
-  portcullis rules                     list all rules
+  portcullis scan [flags] [path ...]          scan files or directories (default ".")
+  portcullis rules [--format json] [ID ...]   list rules, or show details for some
   portcullis version
-  portcullis help [command]            show help
+  portcullis help [command]                   show help
 
 Run "portcullis help scan" for scan flags.
 `
@@ -40,14 +41,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "scan":
 		return scan(args[1:], stdout, stderr)
 	case "rules":
-		tw := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
-		for _, r := range rules.All {
-			fmt.Fprintf(tw, "%s\t%s\t%s\n", r.ID, r.Severity, r.Title)
-		}
-		if err := tw.Flush(); err != nil {
-			return 2
-		}
-		return 0
+		return listRules(args[1:], stdout, stderr)
 	case "help", "-h", "--help":
 		return help(args[1:], stdout, stderr)
 	case "version", "--version":
@@ -67,14 +61,85 @@ func help(args []string, stdout, stderr io.Writer) int {
 	case "scan":
 		return scan([]string{"-h"}, stdout, stdout)
 	case "rules":
-		fmt.Fprintln(stdout, "Usage: portcullis rules\n\nLists every rule with its ID, severity and title.")
-		return 0
+		return listRules([]string{"-h"}, stdout, stdout)
 	case "version":
 		fmt.Fprintln(stdout, "Usage: portcullis version\n\nPrints the portcullis version.")
 		return 0
 	}
 	fmt.Fprintf(stderr, "unknown help topic %q\n", args[0])
 	return 2
+}
+
+func listRules(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("rules", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	format := fs.String("format", "text", "output format: text, json")
+	fs.Usage = func() {
+		fmt.Fprint(stderr, "Usage: portcullis rules [--format json] [ID ...]\n\nLists every rule. Name rule IDs to see why each one matters and how to fix it.\n\nFlags:\n")
+		fs.PrintDefaults()
+	}
+	ids, err := parseInterspersed(fs, args)
+	if err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	if *format != "text" && *format != "json" {
+		fmt.Fprintf(stderr, "unknown format %q (want text, json)\n", *format)
+		return 2
+	}
+
+	selected := rules.All
+	if len(ids) > 0 {
+		selected = nil
+		for _, id := range ids {
+			r, ok := rules.ByID(strings.ToUpper(id))
+			if !ok {
+				fmt.Fprintf(stderr, "unknown rule %q\n", id)
+				return 2
+			}
+			selected = append(selected, r)
+		}
+	}
+
+	if *format == "json" {
+		type ruleJSON struct {
+			ID          string `json:"id"`
+			Title       string `json:"title"`
+			Severity    string `json:"severity"`
+			Description string `json:"description"`
+			Remediation string `json:"remediation"`
+		}
+		out := make([]ruleJSON, 0, len(selected))
+		for _, r := range selected {
+			out = append(out, ruleJSON{r.ID, r.Title, r.Severity.String(), r.Description, r.Remediation})
+		}
+		enc := json.NewEncoder(stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(out); err != nil {
+			return 2
+		}
+		return 0
+	}
+
+	if len(ids) > 0 {
+		for i, r := range selected {
+			if i > 0 {
+				fmt.Fprintln(stdout)
+			}
+			fmt.Fprintf(stdout, "%s  %s  %s\n\n%s\n\nFix: %s\n", r.ID, r.Severity, r.Title, r.Description, r.Remediation)
+		}
+		return 0
+	}
+	tw := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
+	for _, r := range selected {
+		fmt.Fprintf(tw, "%s\t%s\t%s\n", r.ID, r.Severity, r.Title)
+	}
+	if err := tw.Flush(); err != nil {
+		return 2
+	}
+	return 0
 }
 
 func scan(args []string, stdout, stderr io.Writer) int {

@@ -79,6 +79,7 @@ func TestHelp(t *testing.T) {
 		{[]string{"--help"}, 0, "portcullis scan"},
 		{[]string{"help", "scan"}, 0, "-fail-on"},
 		{[]string{"help", "rules"}, 0, "portcullis rules"},
+		{[]string{"help", "rules"}, 0, "-format"},
 		{[]string{"help", "version"}, 0, "portcullis version"},
 		{[]string{"help", "bogus"}, 2, ""},
 		{nil, 2, ""},
@@ -115,5 +116,29 @@ func TestBadArgs(t *testing.T) {
 	}
 	if code := run([]string{"bogus"}, &out, &errOut); code != 2 || !strings.Contains(errOut.String(), "unknown command") {
 		t.Errorf("exit = %d, want 2", code)
+	}
+}
+
+func TestRulesCommand(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if code := run([]string{"rules"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "PC011") {
+		t.Errorf("rules: exit=%d out=%q", code, out.String())
+	}
+	out.Reset()
+	if code := run([]string{"rules", "pc001"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "Fix: ") || strings.Contains(out.String(), "PC002") {
+		t.Errorf("rules pc001: exit=%d out=%q", code, out.String())
+	}
+	out.Reset()
+	if code := run([]string{"rules", "PC001", "--format", "json"}, &out, &errOut); code != 0 {
+		t.Fatalf("rules json exit = %d", code)
+	}
+	var rs []struct{ ID, Description, Remediation string }
+	if err := json.Unmarshal(out.Bytes(), &rs); err != nil || len(rs) != 1 || rs[0].ID != "PC001" || rs[0].Description == "" {
+		t.Errorf("rules json: err=%v %s", err, out.String())
+	}
+	for _, args := range [][]string{{"rules", "PC999"}, {"rules", "--format", "sarif"}} {
+		if code := run(args, &out, &errOut); code != 2 {
+			t.Errorf("%v: exit = %d, want 2", args, code)
+		}
 	}
 }

@@ -28,7 +28,7 @@ or `docker run --rm -v "$PWD:/work:ro" ghcr.io/zcolter/portcullis:1 scan`
 
 ```
 portcullis scan [--format text|json|sarif|markdown] [--fail-on low|medium|high|none] [--exclude glob ...] [path ...]
-portcullis rules
+portcullis rules [--format json] [ID ...]
 portcullis help [command]
 ```
 
@@ -48,7 +48,7 @@ To skip a rule for one service:
     x-portcullis-ignore: [PC004]
 ```
 
-`portcullis rules` lists the checks. `examples/homelab` is a bad stack, `examples/hardened` is the fixed version.
+`portcullis rules` lists the checks, and `portcullis rules PC007` explains one and how to fix it. `examples/homelab` is a bad stack, `examples/hardened` is the fixed version.
 
 ### As a GitHub Action
 

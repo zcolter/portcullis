@@ -44,6 +44,7 @@ func ParseSeverity(s string) (Severity, error) {
 type Rule struct {
 	ID          string
 	Title       string
+	Description string
 	Severity    Severity
 	Remediation string
 	check       func(compose.Service) []hit
@@ -76,6 +77,7 @@ var (
 var All = []Rule{
 	{
 		ID: "PC001", Title: "Docker socket mounted", Severity: High,
+		Description: "Anything that can talk to the Docker socket can start a privileged container and take over the host.",
 		Remediation: "Use a socket proxy (e.g. tecnativa/docker-socket-proxy) with only the API calls the service needs.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -89,6 +91,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC002", Title: "Privileged container", Severity: High,
+		Description: "A privileged container gets every capability and all host devices. Escaping it is trivial.",
 		Remediation: "Remove privileged: true and grant only the specific capabilities or devices required.",
 		check: func(s compose.Service) []hit {
 			if n := s.Get("privileged"); n != nil && n.Value == "true" {
@@ -99,6 +102,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC003", Title: "Host network namespace", Severity: Medium,
+		Description: "The container shares the host's network stack, so it can bind any host port and reach services listening on localhost.",
 		Remediation: "Use a bridge network and publish only the needed ports.",
 		check: func(s compose.Service) []hit {
 			if n := s.Get("network_mode"); n != nil && n.Value == "host" {
@@ -109,6 +113,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC004", Title: "Host PID or IPC namespace", Severity: High,
+		Description: "Sharing the host PID or IPC namespace lets the container see and signal host processes and read their shared memory.",
 		Remediation: "Remove pid: host / ipc: host unless the service is a monitoring agent that truly needs it.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -122,6 +127,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC005", Title: "Dangerous capability added", Severity: High,
+		Description: "These capabilities (SYS_ADMIN, NET_ADMIN, SYS_PTRACE and friends) are common container escape paths.",
 		Remediation: "Drop the capability or replace it with a narrower one.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -138,6 +144,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC006", Title: "Hardcoded secret in environment", Severity: Medium,
+		Description: "Secrets written into the compose file end up in git, backups and docker inspect output.",
 		Remediation: "Move the value to an .env file kept out of git, or use Docker secrets, and reference it as ${VAR}.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -151,6 +158,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC007", Title: "Port published on all interfaces", Severity: Medium,
+		Description: "A port with no host IP binds 0.0.0.0, and Docker's iptables rules skip ufw, so it is reachable from the whole network.",
 		Remediation: "Bind to a specific address, e.g. \"127.0.0.1:8080:80\", or put the service behind a reverse proxy.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -164,6 +172,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC008", Title: "Unpinned image", Severity: Low,
+		Description: "A missing or :latest tag means a pull can silently change what you run.",
 		Remediation: "Pin to a version tag, ideally with a digest (image: nginx:1.27@sha256:...), and let Renovate or Dependabot bump it.",
 		check: func(s compose.Service) []hit {
 			n := s.Get("image")
@@ -179,6 +188,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC009", Title: "Sensitive host path mounted", Severity: High,
+		Description: "Mounting /, /etc, /proc, the Docker data dir and similar paths hands the container control of the host.",
 		Remediation: "Mount only the specific subdirectory needed, read-only (:ro) where possible.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -198,6 +208,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC010", Title: "Security profile disabled", Severity: High,
+		Description: "Turning off seccomp, AppArmor or SELinux removes the kernel-level guardrails between the container and the host.",
 		Remediation: "Remove the unconfined seccomp/apparmor override or supply a custom profile.",
 		check: func(s compose.Service) []hit {
 			var out []hit
@@ -214,6 +225,7 @@ var All = []Rule{
 	},
 	{
 		ID: "PC011", Title: "Privilege escalation not blocked", Severity: Low,
+		Description: "Without no-new-privileges, setuid binaries inside the container can still raise privileges.",
 		Remediation: "Add security_opt: [\"no-new-privileges:true\"].",
 		check: func(s compose.Service) []hit {
 			if n := s.Get("security_opt"); n != nil {

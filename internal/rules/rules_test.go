@@ -89,3 +89,11 @@ func TestSortedBySeverity(t *testing.T) {
 		}
 	}
 }
+
+func TestRuleMetadata(t *testing.T) {
+	for _, r := range All {
+		if r.Title == "" || r.Description == "" || r.Remediation == "" {
+			t.Errorf("%s is missing a title, description or remediation", r.ID)
+		}
+	}
+}

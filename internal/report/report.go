@@ -22,6 +22,14 @@ func Write(w io.Writer, format, version string, findings []rules.Finding) error 
 	case "markdown":
 		return markdown(w, findings)
 	}
+	return CheckFormat(format)
+}
+
+func CheckFormat(format string) error {
+	switch format {
+	case "text", "json", "sarif", "markdown":
+		return nil
+	}
 	return fmt.Errorf("unknown format %q (want text, json, sarif, markdown)", format)
 }
 
@@ -90,6 +98,7 @@ type sarifRule struct {
 	ID               string         `json:"id"`
 	Name             string         `json:"name"`
 	ShortDescription sarifText      `json:"shortDescription"`
+	FullDescription  sarifText      `json:"fullDescription"`
 	Help             sarifText      `json:"help"`
 	DefaultConfig    sarifConfig    `json:"defaultConfiguration"`
 	Properties       map[string]any `json:"properties"`
@@ -140,6 +149,7 @@ func sarif(w io.Writer, version string, findings []rules.Finding) error {
 		driver.Rules = append(driver.Rules, sarifRule{
 			ID: r.ID, Name: r.Title,
 			ShortDescription: sarifText{r.Title},
+			FullDescription:  sarifText{r.Description},
 			Help:             sarifText{r.Remediation},
 			DefaultConfig:    sarifConfig{level(r.Severity)},
 			Properties:       map[string]any{"security-severity": securityScores[r.Severity], "tags": []string{"security", "docker-compose"}},

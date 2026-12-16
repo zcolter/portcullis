@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -75,7 +77,15 @@ func Parse(path string, data []byte) (*File, error) {
 	return f, nil
 }
 
-func Discover(paths []string) ([]string, error) {
+// Discover finds compose files under paths. Exclude globs (with ** for any
+// depth) match slash paths relative to each scanned directory; files passed
+// explicitly are always kept.
+func Discover(paths, exclude []string) ([]string, error) {
+	for _, pat := range exclude {
+		if _, err := path.Match(pat, ""); err != nil {
+			return nil, fmt.Errorf("bad --exclude pattern %q: %w", pat, err)
+		}
+	}
 	seen := map[string]bool{}
 	for _, p := range paths {
 		info, err := os.Stat(p)
@@ -86,15 +96,27 @@ func Discover(paths []string) ([]string, error) {
 			seen[p] = true
 			continue
 		}
-		err = filepath.WalkDir(p, func(path string, d fs.DirEntry, err error) error {
+		err = filepath.WalkDir(p, func(fp string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
 			if d.IsDir() && (d.Name() == ".git" || d.Name() == "node_modules") {
 				return filepath.SkipDir
 			}
+			if fp != p {
+				rel, err := filepath.Rel(p, fp)
+				if err != nil {
+					return err
+				}
+				if excluded(filepath.ToSlash(rel), exclude) {
+					if d.IsDir() {
+						return filepath.SkipDir
+					}
+					return nil
+				}
+			}
 			if !d.IsDir() && composeName.MatchString(d.Name()) {
-				seen[path] = true
+				seen[fp] = true
 			}
 			return nil
 		})
@@ -108,4 +130,32 @@ func Discover(paths []string) ([]string, error) {
 	}
 	sort.Strings(out)
 	return out, nil
+}
+
+func excluded(rel string, patterns []string) bool {
+	for _, pat := range patterns {
+		if matchGlob(strings.Split(strings.TrimPrefix(pat, "./"), "/"), strings.Split(rel, "/")) {
+			return true
+		}
+	}
+	return false
+}
+
+func matchGlob(pat, name []string) bool {
+	if len(pat) == 0 {
+		return len(name) == 0
+	}
+	if pat[0] == "**" {
+		for i := 0; i <= len(name); i++ {
+			if matchGlob(pat[1:], name[i:]) {
+				return true
+			}
+		}
+		return false
+	}
+	if len(name) == 0 {
+		return false
+	}
+	ok, _ := path.Match(pat[0], name[0])
+	return ok && matchGlob(pat[1:], name[1:])
 }

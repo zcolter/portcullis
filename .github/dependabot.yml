@@ -2,15 +2,18 @@ version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
+    target-branch: develop
     schedule: { interval: weekly }
     commit-message: { prefix: "chore(deps)" }
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule: { interval: weekly }
     commit-message: { prefix: "chore(deps)" }
     groups:
       actions: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /
+    target-branch: develop
     schedule: { interval: weekly }
     commit-message: { prefix: "chore(deps)" }

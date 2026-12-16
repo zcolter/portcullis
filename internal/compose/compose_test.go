@@ -14,7 +14,7 @@ func TestDiscover(t *testing.T) {
 		os.MkdirAll(filepath.Dir(p), 0o755)
 		os.WriteFile(p, []byte("services: {}\n"), 0o644)
 	}
-	got, err := Discover([]string{dir})
+	got, err := Discover([]string{dir}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,6 +26,49 @@ func TestDiscover(t *testing.T) {
 	want := []string{"compose.prod.yml", "compose.yaml", "docker-compose.yml", "sub/docker-compose.override.yaml"}
 	if !reflect.DeepEqual(rel, want) {
 		t.Errorf("got %v, want %v", rel, want)
+	}
+}
+
+func TestDiscoverExclude(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"compose.yml", "compose.override.yml", "examples/compose.yml", "examples/deep/nested/compose.yml", "stacks/a/compose.yml", "stacks/a/compose.override.yml", "stacks/b/compose.yml"} {
+		p := filepath.Join(dir, name)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte("services: {}\n"), 0o644)
+	}
+	rel := func(got []string) []string {
+		var out []string
+		for _, p := range got {
+			r, _ := filepath.Rel(dir, p)
+			out = append(out, filepath.ToSlash(r))
+		}
+		return out
+	}
+	for _, tc := range []struct {
+		exclude, want []string
+	}{
+		{[]string{"examples/**"}, []string{"compose.override.yml", "compose.yml", "stacks/a/compose.override.yml", "stacks/a/compose.yml", "stacks/b/compose.yml"}},
+		{[]string{"**/*.override.yml"}, []string{"compose.yml", "examples/compose.yml", "examples/deep/nested/compose.yml", "stacks/a/compose.yml", "stacks/b/compose.yml"}},
+		{[]string{"./stacks/*/compose.yml", "**/deep"}, []string{"compose.override.yml", "compose.yml", "examples/compose.yml", "stacks/a/compose.override.yml"}},
+		{[]string{"stacks"}, []string{"compose.override.yml", "compose.yml", "examples/compose.yml", "examples/deep/nested/compose.yml"}},
+	} {
+		got, err := Discover([]string{dir}, tc.exclude)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r := rel(got); !reflect.DeepEqual(r, tc.want) {
+			t.Errorf("exclude %v: got %v, want %v", tc.exclude, r, tc.want)
+		}
+	}
+
+	explicit := filepath.Join(dir, "examples", "compose.yml")
+	got, err := Discover([]string{explicit}, []string{"examples/**", "**/compose.yml"})
+	if err != nil || len(got) != 1 || got[0] != explicit {
+		t.Errorf("explicit file should still be scanned, got %v, %v", got, err)
+	}
+
+	if _, err := Discover([]string{dir}, []string{"[bad"}); err == nil {
+		t.Error("expected error on bad pattern")
 	}
 }
 

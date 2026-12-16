@@ -117,3 +117,47 @@ func TestBadArgs(t *testing.T) {
 		t.Errorf("exit = %d, want 2", code)
 	}
 }
+
+func TestSkipOnly(t *testing.T) {
+	ruleIDs := func(args ...string) (map[string]bool, int) {
+		var out, errOut bytes.Buffer
+		code := run(append([]string{"scan", "--format", "json", "--fail-on", "none"}, args...), &out, &errOut)
+		var fs []struct {
+			RuleID string `json:"rule_id"`
+		}
+		_ = json.Unmarshal(out.Bytes(), &fs)
+		got := map[string]bool{}
+		for _, f := range fs {
+			got[f.RuleID] = true
+		}
+		return got, code
+	}
+	all, _ := ruleIDs("../../examples/homelab")
+	if !all["PC001"] || !all["PC002"] {
+		t.Fatalf("homelab example should hit PC001 and PC002: %v", all)
+	}
+
+	got, code := ruleIDs("--skip", "PC001,pc002", "../../examples/homelab")
+	if code != 0 || got["PC001"] || got["PC002"] || len(got) != len(all)-2 {
+		t.Errorf("--skip: exit=%d rules=%v", code, got)
+	}
+	got, code = ruleIDs("--only", "PC001", "--only", "PC002", "../../examples/homelab")
+	if code != 0 || len(got) != 2 || !got["PC001"] || !got["PC002"] {
+		t.Errorf("--only: exit=%d rules=%v", code, got)
+	}
+
+	var out, errOut bytes.Buffer
+	if code := run([]string{"scan", "--only", "PC001", "--fail-on", "low", "../../examples/hardened"}, &out, &errOut); code != 0 {
+		t.Errorf("--only on hardened example exit = %d, want 0", code)
+	}
+	for _, args := range [][]string{
+		{"--skip", "PC999"},
+		{"--only", "nope"},
+		{"--skip", "PC001", "--only", "PC002"},
+	} {
+		errOut.Reset()
+		if code := run(append([]string{"scan"}, append(args, "../../examples/homelab")...), &out, &errOut); code != 2 || errOut.Len() == 0 {
+			t.Errorf("%v: exit = %d, want 2 with an error", args, code)
+		}
+	}
+}

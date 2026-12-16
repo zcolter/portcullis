@@ -40,6 +40,8 @@ Exits 1 if anything at or above `--fail-on` (default medium) is found.
 portcullis scan --exclude "examples/**" --exclude "**/*.override.yml" .
 ```
 
+`--skip PC008,PC011` turns rules off for the whole scan. `--only PC001,PC002` runs just those. A typo in a rule ID is an error, not a silent no-op.
+
 To skip a rule for one service:
 
 ```yaml
@@ -59,6 +61,7 @@ To skip a rule for one service:
     fail-on: medium
     exclude: |
       examples/**
+    skip: PC011
 ```
 
 Needs `security-events: write` if you want results in code scanning.

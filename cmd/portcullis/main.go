@@ -150,6 +150,9 @@ func scan(args []string, stdout, stderr io.Writer) int {
 	output := fs.String("output", "", "write report to this file instead of stdout")
 	var exclude multiFlag
 	fs.Var(&exclude, "exclude", "skip paths matching this glob (** for any depth), repeatable")
+	var skip, only multiFlag
+	fs.Var(&skip, "skip", "comma-separated rule IDs to turn off, repeatable")
+	fs.Var(&only, "only", "comma-separated rule IDs to run, all others off, repeatable")
 	fs.Usage = func() {
 		fmt.Fprint(stderr, "Usage: portcullis scan [flags] [path ...]\n\nScans files or directories (default \".\") for compose files.\n\nFlags:\n")
 		fs.PrintDefaults()
@@ -163,6 +166,12 @@ func scan(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if err := report.CheckFormat(*format); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
+
+	enabled, err := selectRules(skip, only)
+	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
@@ -196,7 +205,11 @@ func scan(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintln(stderr, err)
 			return 2
 		}
-		findings = append(findings, rules.Check(f)...)
+		for _, fd := range rules.Check(f) {
+			if enabled[fd.RuleID] {
+				findings = append(findings, fd)
+			}
+		}
 	}
 
 	out := stdout
@@ -242,6 +255,46 @@ func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
 		pos = append(pos, rest[0])
 		args = rest[1:]
 	}
+}
+
+// selectRules returns the set of rule IDs to report on.
+func selectRules(skip, only []string) (map[string]bool, error) {
+	if len(skip) > 0 && len(only) > 0 {
+		return nil, errors.New("use --skip or --only, not both")
+	}
+	ids := func(vals []string) (map[string]bool, error) {
+		set := map[string]bool{}
+		for _, v := range vals {
+			for _, id := range strings.Split(v, ",") {
+				id = strings.ToUpper(strings.TrimSpace(id))
+				if id == "" {
+					continue
+				}
+				if _, ok := rules.ByID(id); !ok {
+					return nil, fmt.Errorf("unknown rule %q (see portcullis rules)", id)
+				}
+				set[id] = true
+			}
+		}
+		return set, nil
+	}
+	skipSet, err := ids(skip)
+	if err != nil {
+		return nil, err
+	}
+	onlySet, err := ids(only)
+	if err != nil {
+		return nil, err
+	}
+	enabled := map[string]bool{}
+	for _, r := range rules.All {
+		if len(only) > 0 {
+			enabled[r.ID] = onlySet[r.ID]
+		} else {
+			enabled[r.ID] = !skipSet[r.ID]
+		}
+	}
+	return enabled, nil
 }
 
 type multiFlag []string
